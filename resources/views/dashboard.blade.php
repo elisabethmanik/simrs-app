@@ -1,147 +1,227 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Dashboard SIMRS') }}
-        </h2>
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">Dashboard</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</p>
+        </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="space-y-6">
+        {{-- Banner sapaan --}}
+        <section class="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-sky-50 via-blue-50 to-blue-100">
+            <div class="grid grid-cols-1 items-center gap-6 p-7 md:grid-cols-5">
+                <div class="md:col-span-3">
+                    <p class="text-sm font-medium text-blue-700">Selamat datang kembali</p>
+                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">SIMRS RS Cipta Medika Duby</h2>
+                    <p class="mt-3 max-w-md text-sm leading-6 text-slate-600">
+                        Pantau pendaftaran, antrean, dan pelayanan pasien hari ini. Halo, {{ auth()->user()->name }}.
+                    </p>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="{{ route('pendaftarans.create') }}" class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">+ Pendaftaran baru</a>
+                        <a href="{{ route('pendaftarans.index') }}" class="inline-flex items-center justify-center rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">Lihat antrean</a>
+                    </div>
+                </div>
+                <div class="flex justify-center md:col-span-2 md:justify-end">
+                    <img src="{{ $fotoBanner }}" alt="Foto dokter" loading="lazy" referrerpolicy="no-referrer"
+                         onerror="this.onerror=null;this.src='{{ asset('images/doctor-portrait.webp') }}'"
+                         class="h-44 w-44 rounded-2xl object-cover shadow-md ring-4 ring-white sm:h-52 sm:w-52">
+                </div>
+            </div>
+        </section>
 
-            <!-- Card Ringkasan Statistik -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <!-- Total Pasien -->
-                <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-blue-500">
+        {{-- Kartu statistik --}}
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach($kartuStatistik as $kartu)
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-gray-500 uppercase">Total Pasien Terdaftar</p>
-                            <p class="text-2xl font-bold text-gray-800 mt-1">{{ $totalPasien }}</p>
-                        </div>
-                        <div class="p-3 bg-blue-100 rounded-full text-blue-600">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                        </div>
+                        <p class="text-sm font-medium text-slate-500">{{ $kartu['label'] }}</p>
+                        <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $kartu['warna'] }}">
+                            @switch($kartu['ikon'])
+                                @case('users')
+                                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+                                    @break
+                                @case('stethoscope')
+                                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                                    @break
+                                @case('bed')
+                                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/><circle cx="6" cy="5" r="2"/></svg>
+                                    @break
+                                @case('pill')
+                                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 0 0-7-7l-10 10a4.95 4.95 0 0 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                                    @break
+                            @endswitch
+                        </span>
+                    </div>
+                    <p class="mt-4 text-3xl font-bold tracking-tight text-slate-900">{{ number_format((int) $kartu['nilai'], 0, ',', '.') }}</p>
+                    <div class="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                        @if($kartu['delta'] !== null)
+                            @if($kartu['delta'] >= 0)
+                                <span class="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700">&uarr; {{ $kartu['delta'] }}%</span>
+                            @else
+                                <span class="inline-flex items-center rounded-md bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700">&darr; {{ abs($kartu['delta']) }}%</span>
+                            @endif
+                            <span>dari kemarin</span>
+                        @else
+                            <span>{{ $kartu['keterangan'] }}</span>
+                        @endif
+                    </div>
+                </article>
+            @endforeach
+        </section>
+
+        <section class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            {{-- Grafik 7 hari --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-900">Grafik kunjungan pasien</h3>
+                        <p class="mt-1 text-sm text-slate-500">7 hari terakhir · total {{ number_format($totalMingguIni, 0, ',', '.') }} kunjungan</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs text-slate-600">
+                        <span class="inline-flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-sm bg-blue-600"></span>Rawat jalan</span>
+                        <span class="inline-flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-sm bg-blue-200"></span>Rawat inap</span>
                     </div>
                 </div>
 
-                <!-- Antrean Hari Ini -->
-                <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-yellow-500">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-gray-500 uppercase">Menunggu Dokter</p>
-                            <p class="text-2xl font-bold text-yellow-600 mt-1">{{ $menungguPemeriksaan }}</p>
+                <div class="mt-8 flex gap-3">
+                    <div class="relative h-60 w-8 shrink-0 text-xs text-slate-400">
+                        @foreach(array_reverse($labelSumbu) as $nilaiSumbu)
+                            <span class="absolute right-0 translate-y-1/2" style="bottom: {{ $nilaiSumbu / $sumbuMaks * 100 }}%;">{{ $nilaiSumbu }}</span>
+                        @endforeach
+                    </div>
+                    <div class="relative h-60 flex-1">
+                        <div class="absolute inset-0 flex flex-col justify-between">
+                            @foreach(array_reverse($labelSumbu) as $garis)
+                                <div class="border-t border-dashed border-slate-200"></div>
+                            @endforeach
                         </div>
-                        <div class="p-3 bg-yellow-100 rounded-full text-yellow-600">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <div class="absolute inset-0 flex items-end gap-3 pt-2">
+                            @foreach($grafikKunjungan as $hari)
+                                @php
+                                    $tinggi = $hari['total'] > 0 ? max(2, $hari['total'] / $sumbuMaks * 100) : 0;
+                                    $bagianInap = $hari['total'] > 0 ? $hari['inap'] / $hari['total'] * 100 : 0;
+                                @endphp
+                                <div class="flex h-full flex-1 flex-col items-center justify-end">
+                                    <div class="flex h-full w-full items-end justify-center">
+                                        <div class="flex w-full max-w-[44px] flex-col overflow-hidden rounded-t-md" style="height: {{ $tinggi }}%;" title="{{ $hari['tanggal'] }}: {{ $hari['jalan'] }} rawat jalan, {{ $hari['inap'] }} rawat inap">
+                                            <div class="bg-blue-200" style="height: {{ $bagianInap }}%;"></div>
+                                            <div class="flex-1 bg-blue-600"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
                 </div>
-
-                <!-- Menunggu Obat -->
-                <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-orange-500">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-gray-500 uppercase">Menunggu Apotek</p>
-                            <p class="text-2xl font-bold text-orange-600 mt-1">{{ $menungguObat }}</p>
-                        </div>
-                        <div class="p-3 bg-orange-100 rounded-full text-orange-600">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Pelayanan Selesai -->
-                <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-green-500">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-gray-500 uppercase">Pelayanan Selesai</p>
-                            <p class="text-2xl font-bold text-green-600 mt-1">{{ $layananSelesai }}</p>
-                        </div>
-                        <div class="p-3 bg-green-100 rounded-full text-green-600">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                        </div>
-                    </div>
+                <div class="mt-3 flex gap-3 pl-11">
+                    @foreach($grafikKunjungan as $hari)
+                        <div class="flex-1 text-center text-xs text-slate-500">{{ $hari['label'] }}</div>
+                    @endforeach
                 </div>
             </div>
 
-            <!-- Grid Konten Terkini -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Tabel Antrean Terkini Hari Ini -->
-                <div class="bg-white p-6 rounded-lg shadow-sm">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-base font-bold text-gray-800">Antrean Pasien Hari Ini</h3>
-                        <a href="{{ route('pendaftarans.index') }}" class="text-xs text-blue-600 hover:underline">Lihat Semua &rarr;</a>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">No</th>
-                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Pasien</th>
-                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Poli</th>
-                                    <th class="px-3 py-2 text-center text-xs font-medium text-gray-500">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200">
-                                @forelse($antreanTerbaru as $item)
-                                    <tr>
-                                        <td class="px-3 py-2 text-xs font-bold text-blue-600">{{ $item->no_antrean }}</td>
-                                        <td class="px-3 py-2 text-xs font-semibold text-gray-800">{{ $item->pasien->nama }}</td>
-                                        <td class="px-3 py-2 text-xs text-gray-600">{{ $item->poli }}</td>
-                                        <td class="px-3 py-2 text-xs text-center">
-                                            @if($item->status == 'menunggu')
-                                                <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded">Menunggu</span>
-                                            @elseif($item->status == 'diperiksa')
-                                                <span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded">Diperiksa</span>
-                                            @elseif(in_array($item->status, ['menunggu_apotek', 'menunggu_obat']))
-                                                <span class="bg-orange-100 text-orange-800 px-2 py-0.5 rounded">Apotek</span>
-                                            @else
-                                                <span class="bg-green-100 text-green-800 px-2 py-0.5 rounded">Selesai</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="px-3 py-3 text-center text-xs text-gray-500">Belum ada antrean pendaftaran hari ini.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+            {{-- Aktivitas --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-slate-900">Aktivitas terbaru</h3>
+                    <span class="text-xs text-slate-400">Data asli</span>
                 </div>
 
-                <!-- Tabel Rekam Medis Terkini -->
-                <div class="bg-white p-6 rounded-lg shadow-sm">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-base font-bold text-gray-800">Pemeriksaan Medis Terbaru</h3>
-                        <a href="{{ route('rekam-medis.index') }}" class="text-xs text-blue-600 hover:underline">Lihat Semua &rarr;</a>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Waktu</th>
-                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Pasien</th>
-                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Diagnosa</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200">
-                                @forelse($rekamMedisTerbaru as $rm)
-                                    <tr>
-                                        <td class="px-3 py-2 text-xs text-gray-500">{{ $rm->created_at->format('H:i') }}</td>
-                                        <td class="px-3 py-2 text-xs font-semibold text-gray-800">{{ $rm->pasien->nama }}</td>
-                                        <td class="px-3 py-2 text-xs text-blue-700 font-medium">{{ $rm->diagnosa }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="3" class="px-3 py-3 text-center text-xs text-gray-500">Belum ada pemeriksaan medis.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+                <ul class="mt-5 space-y-4">
+                    @forelse($aktivitasTerbaru as $item)
+                        <li class="flex items-start gap-3">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {{ $item['warna'] }}">
+                                @switch($item['ikon'])
+                                    @case('users')
+                                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/></svg>
+                                        @break
+                                    @case('stethoscope')
+                                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><circle cx="20" cy="10" r="2"/></svg>
+                                        @break
+                                    @case('bed')
+                                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>
+                                        @break
+                                    @case('pill')
+                                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 0 0-7-7l-10 10a4.95 4.95 0 0 0 7 7Z"/></svg>
+                                        @break
+                                @endswitch
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-slate-800">{{ $item['judul'] }}</p>
+                                <p class="mt-0.5 truncate text-xs text-slate-500">{{ $item['detail'] }}</p>
+                            </div>
+                            <span class="shrink-0 text-xs text-slate-400">{{ $item['waktu']->format('H:i') }}</span>
+                        </li>
+                    @empty
+                        <li class="py-10 text-center">
+                            <p class="text-sm font-semibold text-slate-700">Belum ada aktivitas</p>
+                            <p class="mt-1 text-xs text-slate-500">Aktivitas pendaftaran dan pelayanan akan muncul di sini.</p>
+                        </li>
+                    @endforelse
+                </ul>
+            </div>
+        </section>
+
+        {{-- Antrean hari ini --}}
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 p-6">
+                <div>
+                    <h3 class="font-bold text-slate-900">Antrean hari ini</h3>
+                    <p class="mt-1 text-sm text-slate-500">Status pelayanan pasien terbaru</p>
                 </div>
+                <a href="{{ route('pendaftarans.index') }}" class="text-sm font-semibold text-blue-700 hover:text-blue-800">Lihat semua</a>
             </div>
 
-        </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100 text-sm">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Antrean</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Pasien</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Poli</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($antreanTerbaru as $item)
+                            @php
+                                $statusStyle = match ($item->status) {
+                                    'menunggu' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
+                                    'diperiksa' => 'bg-blue-50 text-blue-700 ring-blue-600/20',
+                                    'menunggu_apotek', 'menunggu_obat' => 'bg-orange-50 text-orange-700 ring-orange-600/20',
+                                    'selesai' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+                                    default => 'bg-slate-100 text-slate-600 ring-slate-500/20',
+                                };
+                                $statusLabel = match ($item->status) {
+                                    'menunggu' => 'Menunggu',
+                                    'diperiksa' => 'Diperiksa',
+                                    'menunggu_apotek', 'menunggu_obat' => 'Farmasi',
+                                    'selesai' => 'Selesai',
+                                    default => str_replace('_', ' ', ucfirst($item->status ?? 'Tidak diketahui')),
+                                };
+                            @endphp
+                            <tr class="transition hover:bg-slate-50">
+                                <td class="whitespace-nowrap px-6 py-4 font-semibold text-blue-700">{{ $item->no_antrean ?? '-' }}</td>
+                                <td class="px-6 py-4">
+                                    <p class="font-semibold text-slate-800">{{ $item->pasien?->nama ?? 'Pasien' }}</p>
+                                    <p class="mt-0.5 text-xs text-slate-500">{{ $item->dokter?->name ?? 'Dokter belum ditentukan' }}</p>
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-4 text-slate-600">{{ $item->poli ?? '-' }}</td>
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $statusStyle }}">{{ $statusLabel }}</span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-6 py-12 text-center">
+                                    <p class="font-semibold text-slate-700">Belum ada antrean hari ini</p>
+                                    <p class="mt-1 text-sm text-slate-500">Pendaftaran pasien hari ini akan muncul di sini.</p>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 </x-app-layout>

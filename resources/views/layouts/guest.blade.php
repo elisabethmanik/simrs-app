@@ -3,70 +3,39 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-badge.png') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-
-    <title>{{ config('app.name', 'SIMRS Cipta Medika Duby') }}</title>
-
+    <title>SIMRS Cipta Medika Duby</title>
     <script>
         (function () {
-            const savedTheme = localStorage.getItem('simrs-theme');
-            document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+            try {
+                document.documentElement.classList.toggle(
+                    'dark',
+                    localStorage.getItem('simrs-theme') === 'dark'
+                );
+            } catch (error) {}
         })();
-
-        function updateSimrsThemeButton() {
-            const isDark = document.documentElement.classList.contains('dark');
-            document.querySelectorAll('[data-theme-icon]').forEach((icon) => {
-                icon.textContent = isDark ? '☀' : '☾';
-            });
-        }
-
-        function toggleSimrsTheme() {
-            const html = document.documentElement;
-            const isDark = html.classList.toggle('dark');
-            localStorage.setItem('simrs-theme', isDark ? 'dark' : 'light');
-            updateSimrsThemeButton();
-        }
-
-        document.addEventListener('DOMContentLoaded', updateSimrsThemeButton);
     </script>
-
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
-
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <style>
-        html.dark { color-scheme: dark; }
-        html.dark body { background:#0f172a !important; color:#e5e7eb !important; }
-        html.dark .bg-gray-100 { background:#0f172a !important; }
-        html.dark .bg-white { background:#111827 !important; }
-        html.dark .text-gray-900,
-        html.dark .text-gray-800,
-        html.dark .text-gray-700 { color:#f8fafc !important; }
-        html.dark .text-gray-600,
-        html.dark .text-gray-500 { color:#94a3b8 !important; }
-        html.dark .border-gray-100,
-        html.dark .border-gray-300 { border-color:#334155 !important; }
-        html.dark input { background:#0f172a !important; color:#f8fafc !important; border-color:#475569 !important; }
-    </style>
+    @stack('styles')
 </head>
-<body class="font-sans text-gray-900 antialiased bg-gray-100">
-    <button type="button" onclick="toggleSimrsTheme()"
-            class="fixed top-4 right-4 z-50 w-10 h-10 rounded-full bg-white border border-gray-200 shadow flex items-center justify-center text-gray-700"
-            title="Ganti mode terang / gelap">
-        <span data-theme-icon class="text-lg">☾</span>
+<body class="font-sans antialiased">
+    <button type="button" class="simrs-icon-button" data-theme-toggle style="position:fixed;top:18px;right:18px;z-index:20" title="Ganti tema" aria-label="Ganti tema">
+        <svg viewBox="0 0 24 24" data-theme-icon aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
     </button>
-
-    <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
-        <div>
-            <a href="/">
-                <x-application-logo class="w-20 h-20 fill-current text-gray-500" />
+    <div class="guest-page">
+        <div class="guest-card">
+            <a href="{{ route('home') }}" class="guest-brand" style="text-decoration:none">
+                <x-application-logo variant="header" class="h-14 w-auto max-w-full" />
             </a>
-        </div>
-
-        <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-md overflow-hidden sm:rounded-lg">
             {{ $slot }}
+            <div class="mt-7 border-t border-gray-100 pt-4 text-center text-[10px] text-gray-400">
+                © {{ date('Y') }} RS Cipta Medika Duby · THREESULA Indonesia
+            </div>
         </div>
     </div>
+    @stack('scripts')
 </body>
 </html>

@@ -11,49 +11,75 @@ use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
-    /**
-     * Tampilkan Halaman Form Login
-     */
+    private const ROLE_STAFF = ['admin', 'dokter', 'apoteker', 'farmasi', 'kasir', 'kepala_rs'];
+
     public function create(): View
     {
-        return view('auth.login');
+        return view('auth.login', ['jenis' => 'staff']);
     }
 
-    /**
-     * Proses Autentikasi Login & Redirect Berdasarkan Role
-     */
+    public function createPasien(): View
+    {
+        return view('auth.login', ['jenis' => 'pasien']);
+    }
+
     public function store(LoginRequest $request): RedirectResponse
+    {
+        return $this->prosesLogin($request, 'staff');
+    }
+
+    public function storePasien(LoginRequest $request): RedirectResponse
+    {
+        return $this->prosesLogin($request, 'pasien');
+    }
+
+    private function prosesLogin(LoginRequest $request, string $jenis): RedirectResponse
     {
         $request->authenticate();
 
-        $request->session()->regenerate();
-
         $user = Auth::user();
+        $akunPasien = $user->role === 'pasien';
 
-        // Redirect otomatis berdasarkan Role
-        if ($user->role === 'dokter') {
-            return redirect()->intended(route('dokter.dashboard'));
-        } 
-        
-        if (in_array($user->role, ['apoteker', 'farmasi'])) {
-            return redirect()->intended(route('apotek.index'));
+        // Akun pasien hanya boleh lewat halaman login pasien, dan sebaliknya.
+        if (($jenis === 'pasien') !== $akunPasien) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $pesan = $jenis === 'pasien'
+                ? 'Akun ini adalah akun staf. Silakan masuk melalui halaman login staf.'
+                : 'Akun ini adalah akun pasien. Silakan masuk melalui halaman login pasien.';
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => $pesan]);
         }
 
-        // Default untuk Admin / Petugas Loket
-        return redirect()->intended(route('dashboard'));
+        $request->session()->regenerate();
+
+        return match ($user->role) {
+            'dokter' => redirect()->intended(route('dokter.dashboard')),
+            'apoteker', 'farmasi' => redirect()->intended(route('apotek.index')),
+            'pasien' => redirect()->intended(route('pasien.dashboard')),
+            'kepala_rs' => redirect()->intended(route('kepala-rs.dashboard')),
+            'kasir' => redirect()->intended(route('kasir.index')),
+            default => redirect()->intended(route('dashboard')),
+        };
     }
 
-    /**
-     * Proses Logout
-     */
     public function destroy(Request $request): RedirectResponse
     {
+        // Ambil role dulu, sebelum sesi dihapus, supaya tahu harus kembali ke login yang mana.
+        $role = Auth::user()?->role;
+
         Auth::guard('web')->logout();
-
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        if (in_array($role, self::ROLE_STAFF, true)) {
+            return redirect()->route('login.staff');
+        }
+
+        return redirect()->route('login');
     }
 }

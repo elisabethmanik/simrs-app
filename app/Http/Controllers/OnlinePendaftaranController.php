@@ -5,16 +5,25 @@ namespace App\Http\Controllers;
 use App\Models\Pasien;
 use App\Models\Pendaftaran;
 use App\Models\User;
+use App\Support\JadwalDokterService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 
 class OnlinePendaftaranController extends Controller
 {
     public function index()
     {
+        if (auth()->check() && auth()->user()->role === 'pasien') {
+            return redirect()->route('pasien.booking');
+        }
+
         $polis = User::where('role', 'dokter')
             ->whereNotNull('poli')
             ->where('poli', '!=', '')
@@ -26,42 +35,16 @@ class OnlinePendaftaranController extends Controller
         return view('pendaftaran-online.index', compact('polis'));
     }
 
+    /**
+     * Dipertahankan untuk kompatibilitas fitur lama/status pasien.
+     * Pasien lama tidak lagi booking dari form publik; mereka login ke portal pasien.
+     */
     public function checkPasien(Request $request)
     {
-        $request->validate([
-            'keyword' => ['required', 'string', 'max:100'],
-        ]);
-
-        $keyword = trim((string) $request->keyword);
-        $normalizedRm = preg_replace('/[^A-Za-z0-9]/', '', $keyword);
-
-        $pasien = Pasien::where(function ($query) use ($keyword, $normalizedRm) {
-            $query->where('nik', $keyword)
-                ->orWhere('no_rm', $keyword);
-
-            if ($normalizedRm !== '') {
-                $query->orWhereRaw("REPLACE(REPLACE(no_rm, '-', ''), ' ', '') = ?", [$normalizedRm]);
-            }
-        })->first();
-
-        if (!$pasien) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data pasien tidak ditemukan. Periksa kembali NIK atau No. RM.',
-            ], 404);
-        }
-
-        $riwayats = Pendaftaran::with('dokter')
-            ->where('pasien_id', $pasien->id)
-            ->orderByDesc('tanggal_daftar')
-            ->take(5)
-            ->get();
-
         return response()->json([
-            'success' => true,
-            'pasien' => $pasien,
-            'riwayat' => $riwayats,
-        ]);
+            'success' => false,
+            'message' => 'Pasien lama melakukan booking melalui Login Pasien dan Dashboard Pasien.',
+        ], 410);
     }
 
     public function checkStatus($keyword)
@@ -121,31 +104,45 @@ class OnlinePendaftaranController extends Controller
 
         $poliName = trim(urldecode($poli));
         $tanggal = Carbon::parse($request->tanggal, 'Asia/Jakarta');
-        $hari = $this->hariIndonesia($tanggal);
+        $hari = JadwalDokterService::hariIndonesia($tanggal);
 
         $dokters = User::where('role', 'dokter')
             ->where('poli', $poliName)
+            ->with('jadwalDokters')
             ->orderBy('name')
             ->get()
-            ->map(function (User $dokter) use ($tanggal, $hari) {
-                $hariPraktik = $this->parseHariPraktik($dokter->hari_praktik);
-                $tersediaHari = in_array($hari, $hariPraktik, true);
-                $slots = $tersediaHari ? $this->buildSlots($dokter, $tanggal) : [];
+            ->map(function (User $dokter) use ($tanggal) {
+                $jadwal = JadwalDokterService::jadwalPada($dokter, $tanggal);
+                if (!$jadwal) {
+                    return null;
+                }
+
+                $jumlahBooking = Pendaftaran::where('dokter_id', $dokter->id)
+                    ->whereDate('tanggal_daftar', $tanggal->toDateString())
+                    ->where('status', '!=', 'batal')
+                    ->count();
+                $kuotaPenuh = $jumlahBooking >= max(1, (int) ($dokter->kuota_harian ?? 10));
+                $slots = $kuotaPenuh ? [] : JadwalDokterService::buildSlots($dokter, $tanggal, $jadwal);
+
+                if ($kuotaPenuh || count($slots) === 0) {
+                    return null;
+                }
 
                 return [
                     'id' => $dokter->id,
                     'name' => $dokter->name,
                     'poli' => $dokter->poli,
-                    'hari_praktik' => $hariPraktik,
-                    'jam_mulai' => $dokter->jam_mulai ? substr((string) $dokter->jam_mulai, 0, 5) : '08:00',
-                    'jam_selesai' => $dokter->jam_selesai ? substr((string) $dokter->jam_selesai, 0, 5) : '16:00',
-                    'tersedia' => $tersediaHari && count($slots) > 0,
+                    'jadwal_mingguan' => JadwalDokterService::ringkasan($dokter),
+                    'hari_praktik' => array_column(JadwalDokterService::ringkasan($dokter), 'hari'),
+                    'jam_mulai' => $jadwal['jam_mulai'],
+                    'jam_selesai' => $jadwal['jam_selesai'],
+                    'tersedia' => true,
                     'slots' => $slots,
-                    'keterangan' => !$tersediaHari
-                        ? "Tidak praktik hari {$hari}"
-                        : (count($slots) === 0 ? 'Tidak ada jam yang masih tersedia hari ini' : 'Tersedia'),
+                    'keterangan' => 'Tersedia',
                 ];
-            });
+            })
+            ->filter()
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -154,136 +151,177 @@ class OnlinePendaftaranController extends Controller
         ]);
     }
 
+    /**
+     * Pasien baru: sekali submit membuat akun pasien + data pasien + booking.
+     * Pasien lama: login, lalu booking dari dashboard pasien.
+     */
     public function store(Request $request)
     {
-        $isPasienBaru = (string) $request->input('is_pasien_baru', '1') === '1';
+        if (auth()->check()) {
+            if (auth()->user()->role === 'pasien') {
+                return redirect()->route('pasien.booking');
+            }
 
-        if ($isPasienBaru) {
-            $validatedPasien = $request->validate([
-                'nama' => ['required', 'string', 'min:3', 'max:100', 'regex:/^[\pL\s\.\'\-]+$/u'],
-                'nik' => ['required', 'digits:16', 'unique:pasiens,nik'],
-                'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
-                'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
-                'no_hp' => ['required', 'regex:/^[0-9]{10,13}$/'],
-                'alamat' => ['required', 'string', 'min:5', 'max:1000'],
-            ], [
-                'nama.regex' => 'Nama hanya boleh berisi huruf, spasi, titik, apostrof, atau tanda hubung.',
-                'nik.digits' => 'NIK harus tepat 16 digit angka.',
-                'nik.unique' => 'NIK sudah terdaftar. Gunakan pilihan Pasien Lama.',
-                'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
-                'no_hp.regex' => 'Nomor HP harus 10 sampai 13 digit angka.',
-            ]);
-        } else {
-            $request->validate([
-                'pasien_id' => ['required', 'exists:pasiens,id'],
-            ], [
-                'pasien_id.required' => 'Cari dan pilih data pasien lama terlebih dahulu.',
-            ]);
+            return back()->with('error', 'Pendaftaran Online pasien baru hanya digunakan oleh pengunjung yang belum memiliki akun.');
         }
+
+        $validatedPasien = $request->validate([
+            'nama' => ['required', 'string', 'min:3', 'max:100', 'regex:/^[\pL\s\.\'\-]+$/u'],
+            'nik' => ['required', 'digits:16'],
+            'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
+            'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
+            'no_hp' => ['required', 'regex:/^[0-9]{10,13}$/'],
+            'alamat' => ['required', 'string', 'min:5', 'max:1000'],
+            'email' => ['required', 'string', 'lowercase', 'email:rfc', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Rules\Password::min(8)],
+        ], [
+            'nama.required' => 'Nama pasien wajib diisi.',
+            'nama.regex' => 'Nama hanya boleh berisi huruf, spasi, titik, apostrof, atau tanda hubung.',
+            'nik.digits' => 'NIK harus tepat 16 digit angka.',
+            'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
+            'no_hp.regex' => 'Nomor HP harus 10 sampai 13 digit angka.',
+            'email.required' => 'Email wajib diisi untuk membuat akun pasien.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan akun lain. Silakan login jika itu akun Anda.',
+            'password.required' => 'Password wajib dibuat untuk akun pasien.',
+            'password.confirmed' => 'Konfirmasi password tidak sama.',
+            'password.min' => 'Password minimal 8 karakter.',
+        ]);
 
         $validatedBooking = $request->validate([
             'poli' => ['required', 'string', Rule::exists('users', 'poli')->where(fn ($query) => $query->where('role', 'dokter'))],
-            'dokter_id' => ['required', 'integer', 'exists:users,id'],
+            'dokter_id' => ['required', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query->where('role', 'dokter'))],
             'tanggal_daftar' => ['required', 'date', 'after_or_equal:today'],
             'jam_daftar' => ['required', 'date_format:H:i'],
         ], [
             'poli.required' => 'Poliklinik wajib dipilih.',
+            'poli.exists' => 'Poliklinik tidak valid.',
             'dokter_id.required' => 'Dokter wajib dipilih.',
+            'dokter_id.exists' => 'Dokter tidak valid.',
             'tanggal_daftar.required' => 'Tanggal kunjungan wajib dipilih.',
             'tanggal_daftar.after_or_equal' => 'Tanggal kunjungan tidak boleh sebelum hari ini.',
             'jam_daftar.required' => 'Jam kunjungan wajib dipilih.',
             'jam_daftar.date_format' => 'Format jam kunjungan tidak valid.',
         ]);
 
-        $dokter = User::where('id', $validatedBooking['dokter_id'])
-            ->where('role', 'dokter')
-            ->firstOrFail();
-
-        if ($dokter->poli !== $validatedBooking['poli']) {
-            return back()->withErrors([
-                'dokter_id' => 'Dokter yang dipilih tidak sesuai dengan poliklinik.',
-            ])->withInput();
-        }
-
         $tanggal = Carbon::parse($validatedBooking['tanggal_daftar'], 'Asia/Jakarta');
-        $hari = $this->hariIndonesia($tanggal);
-        $hariPraktik = $this->parseHariPraktik($dokter->hari_praktik);
-
-        if (!in_array($hari, $hariPraktik, true)) {
-            return back()->withErrors([
-                'tanggal_daftar' => "{$dokter->name} tidak praktik pada hari {$hari}.",
-            ])->withInput();
-        }
-
-        $jamMulai = $dokter->jam_mulai ? substr((string) $dokter->jam_mulai, 0, 5) : '08:00';
-        $jamSelesai = $dokter->jam_selesai ? substr((string) $dokter->jam_selesai, 0, 5) : '16:00';
-        $jamPilihan = Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d') . ' ' . $validatedBooking['jam_daftar'], 'Asia/Jakarta');
-        $mulai = Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d') . ' ' . $jamMulai, 'Asia/Jakarta');
-        $selesai = Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d') . ' ' . $jamSelesai, 'Asia/Jakarta');
-
-        if ($jamPilihan->lt($mulai) || !$jamPilihan->lt($selesai)) {
-            return back()->withErrors([
-                'jam_daftar' => "Jam kunjungan harus berada pada jam praktik {$jamMulai} - {$jamSelesai} WIB.",
-            ])->withInput();
-        }
-
-        if ($tanggal->isToday() && $jamPilihan->lte(Carbon::now('Asia/Jakarta'))) {
-            return back()->withErrors([
-                'jam_daftar' => 'Jam kunjungan untuk hari ini harus lebih besar dari waktu sekarang.',
-            ])->withInput();
-        }
 
         try {
-            $pendaftaran = DB::transaction(function () use ($request, $isPasienBaru, $validatedBooking, $dokter) {
-                if ($isPasienBaru) {
-                    $today = now('Asia/Jakarta')->format('Ymd');
-                    $lastPasien = Pasien::whereDate('created_at', now('Asia/Jakarta')->toDateString())->latest()->first();
-                    $lastNumber = $lastPasien ? (int) substr((string) $lastPasien->no_rm, -3) : 0;
-                    $noRm = 'RM-' . $today . '-' . str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
-
-                    $pasien = Pasien::create([
-                        'no_rm' => $noRm,
-                        'nama' => trim((string) $request->nama),
-                        'nik' => trim((string) $request->nik),
-                        'jenis_kelamin' => $request->jenis_kelamin,
-                        'tanggal_lahir' => $request->tanggal_lahir,
-                        'no_hp' => trim((string) $request->no_hp),
-                        'alamat' => trim((string) $request->alamat),
+            [$pendaftaran, $user] = DB::transaction(function () use ($validatedPasien, $validatedBooking, $tanggal) {
+                if (User::where('email', Str::lower(trim($validatedPasien['email'])))->exists()) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Email sudah digunakan akun lain. Silakan login jika itu akun Anda.',
                     ]);
-
-                    $pasienId = $pasien->id;
-                } else {
-                    $pasienId = (int) $request->pasien_id;
                 }
 
-                $duplikat = Pendaftaran::where('pasien_id', $pasienId)
-                    ->whereDate('tanggal_daftar', $validatedBooking['tanggal_daftar'])
-                    ->whereIn('status', ['menunggu', 'diperiksa', 'menunggu_apotek', 'menunggu_obat'])
+                $pasienLama = Pasien::where('nik', $validatedPasien['nik'])->lockForUpdate()->first();
+                if ($pasienLama) {
+                    $pesan = $pasienLama->user_id
+                        ? 'NIK sudah terdaftar. Silakan login menggunakan akun pasien untuk membuat booking baru.'
+                        : 'NIK sudah terdaftar sebagai pasien lama tetapi belum memiliki akun login. Hubungi admin rumah sakit untuk aktivasi akun.';
+
+                    throw ValidationException::withMessages([
+                        'nik' => $pesan,
+                    ]);
+                }
+
+                $dokter = User::where('id', $validatedBooking['dokter_id'])
+                    ->where('role', 'dokter')
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($dokter->poli !== $validatedBooking['poli']) {
+                    throw new Exception('Dokter yang dipilih tidak sesuai dengan poliklinik.');
+                }
+
+                $dokter->load('jadwalDokters');
+                $jadwal = JadwalDokterService::jadwalPada($dokter, $tanggal);
+                if (!$jadwal) {
+                    $hari = JadwalDokterService::hariIndonesia($tanggal);
+                    throw new Exception("{$dokter->name} tidak praktik pada hari {$hari}.");
+                }
+
+                $availableSlots = JadwalDokterService::buildSlots($dokter, $tanggal, $jadwal);
+                if (!in_array($validatedBooking['jam_daftar'], $availableSlots, true)) {
+                    throw new Exception('Jam kunjungan sudah tidak tersedia atau berada di luar jadwal dokter (maksimal pukul 20:00 WIB).');
+                }
+
+                $jumlahBooking = Pendaftaran::where('dokter_id', $dokter->id)
+                    ->whereDate('tanggal_daftar', $tanggal->toDateString())
+                    ->where('status', '!=', 'batal')
+                    ->count();
+
+                if ($jumlahBooking >= max(1, (int) ($dokter->kuota_harian ?? 10))) {
+                    throw new Exception('Kuota harian dokter sudah penuh. Silakan pilih dokter atau tanggal lain.');
+                }
+
+                $slotTerpakai = Pendaftaran::where('dokter_id', $dokter->id)
+                    ->whereDate('tanggal_daftar', $tanggal->toDateString())
+                    ->where('jam_daftar', $validatedBooking['jam_daftar'] . ':00')
+                    ->where('status', '!=', 'batal')
+                    ->lockForUpdate()
                     ->exists();
 
-                if ($duplikat) {
-                    throw new Exception('Pasien masih memiliki pendaftaran aktif pada tanggal tersebut.');
+                if ($slotTerpakai) {
+                    throw new Exception('Jam kunjungan baru saja dipilih pasien lain. Silakan pilih jam lain.');
                 }
 
-                $lastNumber = Pendaftaran::whereDate('tanggal_daftar', $validatedBooking['tanggal_daftar'])
+                $user = User::create([
+                    'name' => trim($validatedPasien['nama']),
+                    'email' => Str::lower(trim($validatedPasien['email'])),
+                    'password' => Hash::make($validatedPasien['password']),
+                    'role' => 'pasien',
+                ]);
+
+                $lastPasien = Pasien::orderByDesc('id')->lockForUpdate()->first();
+                $nextNumber = ($lastPasien?->id ?? 0) + 1;
+                $noRm = 'RM-' . now('Asia/Jakarta')->format('Y') . '-' . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+
+                while (Pasien::where('no_rm', $noRm)->exists()) {
+                    $nextNumber++;
+                    $noRm = 'RM-' . now('Asia/Jakarta')->format('Y') . '-' . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+                }
+
+                $pasien = Pasien::create([
+                    'user_id' => $user->id,
+                    'no_rm' => $noRm,
+                    'nama' => trim($validatedPasien['nama']),
+                    'nik' => $validatedPasien['nik'],
+                    'jenis_kelamin' => $validatedPasien['jenis_kelamin'],
+                    'tanggal_lahir' => $validatedPasien['tanggal_lahir'],
+                    'no_hp' => trim($validatedPasien['no_hp']),
+                    'alamat' => trim($validatedPasien['alamat']),
+                ]);
+
+                $lastNumber = Pendaftaran::whereDate('tanggal_daftar', $tanggal->toDateString())
                     ->where('poli', $validatedBooking['poli'])
                     ->get()
                     ->map(fn ($item) => (int) preg_replace('/\D/', '', (string) $item->no_antrean))
                     ->max() ?? 0;
 
-                return Pendaftaran::create([
-                    'pasien_id' => $pasienId,
+                $pendaftaran = Pendaftaran::create([
+                    'pasien_id' => $pasien->id,
                     'poli' => $validatedBooking['poli'],
                     'dokter_id' => $dokter->id,
-                    'tanggal_daftar' => $validatedBooking['tanggal_daftar'],
+                    'tanggal_daftar' => $tanggal->toDateString(),
                     'jam_daftar' => $validatedBooking['jam_daftar'] . ':00',
-                    'no_antrean' => 'A-' . str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT),
+                    'no_antrean' => Pendaftaran::nomorAntreanBaru($validatedBooking['poli'], $tanggal->toDateString()),
                     'status' => 'menunggu',
                 ]);
+
+                $pendaftaran->update([
+                    'kode_booking' => 'REG-' . $tanggal->format('Ymd') . '-' . str_pad((string) $pendaftaran->id, 5, '0', STR_PAD_LEFT),
+                ]);
+
+                return [$pendaftaran, $user];
             });
 
             return redirect()->route('pendaftaran-online.sukses', $pendaftaran->id)
-                ->with('success', 'Pendaftaran online berhasil dibuat.');
+                ->with('success', 'Pendaftaran online berhasil. Akun pasien juga sudah dibuat.')
+                ->with('akun_pasien_baru', true)
+                ->with('email_pasien', $user->email);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
@@ -324,49 +362,5 @@ class OnlinePendaftaranController extends Controller
         }
 
         return redirect()->route('pendaftaran-online.sukses', $pendaftaran->id);
-    }
-
-    private function parseHariPraktik(?string $value): array
-    {
-        $value = trim((string) $value);
-
-        if ($value === '') {
-            return ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
-        }
-
-        return array_values(array_filter(array_map('trim', explode(',', $value))));
-    }
-
-    private function hariIndonesia(Carbon $date): string
-    {
-        return match ($date->dayOfWeekIso) {
-            1 => 'Senin',
-            2 => 'Selasa',
-            3 => 'Rabu',
-            4 => 'Kamis',
-            5 => 'Jumat',
-            6 => 'Sabtu',
-            7 => 'Minggu',
-        };
-    }
-
-    private function buildSlots(User $dokter, Carbon $tanggal): array
-    {
-        $jamMulai = $dokter->jam_mulai ? substr((string) $dokter->jam_mulai, 0, 5) : '08:00';
-        $jamSelesai = $dokter->jam_selesai ? substr((string) $dokter->jam_selesai, 0, 5) : '16:00';
-
-        $cursor = Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d') . ' ' . $jamMulai, 'Asia/Jakarta');
-        $end = Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d') . ' ' . $jamSelesai, 'Asia/Jakarta');
-        $now = Carbon::now('Asia/Jakarta');
-        $slots = [];
-
-        while ($cursor->lt($end)) {
-            if (!$tanggal->isToday() || $cursor->gt($now)) {
-                $slots[] = $cursor->format('H:i');
-            }
-            $cursor->addMinutes(30);
-        }
-
-        return $slots;
     }
 }

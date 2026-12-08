@@ -12,15 +12,21 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    Route::get('register', [RegisteredUserController::class, 'create'])
-        ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
-
-    Route::get('login', [AuthenticatedSessionController::class, 'create'])
+    // Login pasien: alamat publik /login
+    Route::get('login', [AuthenticatedSessionController::class, 'createPasien'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'storePasien'])
+        ->middleware('throttle:10,1');
+
+    // Login staf: alamat TIDAK ditampilkan di website mana pun.
+    // Diatur lewat .env (STAFF_LOGIN_PATH). Ganti dengan teks rahasia sendiri.
+    Route::get(env('STAFF_LOGIN_PATH', 'akses-staf-rs'), [AuthenticatedSessionController::class, 'create'])
+        ->name('login.staff');
+
+    Route::post(env('STAFF_LOGIN_PATH', 'akses-staf-rs'), [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:10,1');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

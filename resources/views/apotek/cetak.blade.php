@@ -21,8 +21,8 @@
     </div>
 
     <div class="header">
-        <h2>KLINIK / RUMAH SAKIT SEHAT</h2>
-        <p>Jl. Raya Utama No. 123, Jakarta | Telp: (021) 555-1234</p>
+        <h2>RS CIPTA MEDIKA DUBY</h2>
+        <p>SIMRS - Lembar Resep Legacy</p>
     </div>
 
     <h3>LEMBAR RESEP OBAT</h3>

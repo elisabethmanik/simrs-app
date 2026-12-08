@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Models\User;
+use App\Http\Controllers\KasirController;
 use App\Http\Controllers\SpesialisController;
 use App\Http\Controllers\OnlinePendaftaranController;
 use App\Http\Controllers\DashboardController;
@@ -11,6 +12,13 @@ use App\Http\Controllers\PendaftaranController;
 use App\Http\Controllers\RekamMedisController;
 use App\Http\Controllers\ApotekController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PasienDashboardController;
+use App\Http\Controllers\ObatController;
+use App\Http\Controllers\KepalaRsDashboardController;
+use App\Http\Controllers\JadwalDokterController;
+use App\Http\Controllers\RawatInapController;
+use App\Http\Controllers\KamarController;
+use App\Http\Controllers\KasirRawatInapController;
 
 /*
 |--------------------------------------------------------------------------
@@ -99,6 +107,7 @@ Route::get('/', function () {
 
 // 3. Detail Spesialis Poli
 Route::get('/spesialis/{slug}', [SpesialisController::class, 'show'])->name('spesialis.show');
+Route::get('/jadwal-dokter', [JadwalDokterController::class, 'index'])->name('jadwal-dokter.index');
 
 // 4. Form & Proses Pendaftaran Online Pasien
 Route::get('/pendaftaran-online', [OnlinePendaftaranController::class, 'index'])->name('pendaftaran-online.index');
@@ -189,12 +198,74 @@ Route::middleware('auth')->group(function () {
     Route::post('/rekam-medis', [RekamMedisController::class, 'store'])->name('rekam-medis.store');
 
     Route::get('/apotek', [ApotekController::class, 'index'])->name('apotek.index');
+    Route::post('/apotek/resep/{resep}/verifikasi', [ApotekController::class, 'verifikasiResep'])->name('apotek.resep.verifikasi');
     Route::post('/apotek/serahkan/{pendaftaran_id}', [ApotekController::class, 'serahkanObat'])->name('apotek.serahkan');
     Route::get('/apotek/cetak/{id}', [ApotekController::class, 'cetak'])->name('apotek.cetak');
+    Route::get('/apotek/resep/{resep}/cetak', [ApotekController::class, 'cetakResep'])->name('apotek.resep.cetak');
+
+    Route::get('/obats', [ObatController::class, 'index'])->name('obats.index');
+    Route::get('/obats/create', [ObatController::class, 'create'])->name('obats.create');
+    Route::post('/obats', [ObatController::class, 'store'])->name('obats.store');
+    Route::get('/obats/{obat}', [ObatController::class, 'show'])->name('obats.show');
+    Route::get('/obats/{obat}/edit', [ObatController::class, 'edit'])->name('obats.edit');
+    Route::put('/obats/{obat}', [ObatController::class, 'update'])->name('obats.update');
+    Route::post('/obats/{obat}/stok-masuk', [ObatController::class, 'tambahStok'])->name('obats.stok-masuk');
+    Route::post('/obats/{obat}/stok-keluar', [ObatController::class, 'keluarkanStok'])->name('obats.stok-keluar');
+
+    Route::get('/pasien/dashboard', [PasienDashboardController::class, 'index'])->name('pasien.dashboard');
+    Route::get('/pasien/booking', [PasienDashboardController::class, 'booking'])->name('pasien.booking');
+    Route::post('/pasien/booking', [PasienDashboardController::class, 'storeBooking'])->name('pasien.booking.store');
+    Route::get('/pasien/dokter/{poli}', [PasienDashboardController::class, 'getDokterByPoli'])->name('pasien.dokter-by-poli');
+
+    Route::get('/kepala-rs/dashboard', [KepalaRsDashboardController::class, 'index'])->name('kepala-rs.dashboard');
+
+    Route::get('/jadwal-dokter/manage', [JadwalDokterController::class, 'manage'])->name('jadwal-dokter.manage');
+    Route::post('/jadwal-dokter', [JadwalDokterController::class, 'store'])->name('jadwal-dokter.store');
+    Route::put('/jadwal-dokter/{jadwalDokter}', [JadwalDokterController::class, 'update'])->name('jadwal-dokter.update');
+    Route::delete('/jadwal-dokter/{jadwalDokter}', [JadwalDokterController::class, 'destroy'])->name('jadwal-dokter.destroy');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('/kasir', [KasirController::class, 'index'])
+    ->name('kasir.index');
+
+Route::get('/kasir/pendaftaran/{pendaftaran}/tagihan', [KasirController::class, 'create'])
+    ->name('kasir.tagihan.create');
+
+Route::post('/kasir/pendaftaran/{pendaftaran}/tagihan', [KasirController::class, 'store'])
+    ->name('kasir.tagihan.store');
+
+Route::get('/kasir/transaksi/{transaksiPembayaran}', [KasirController::class, 'show'])
+    ->name('kasir.transaksi.show');
+
+Route::post('/kasir/transaksi/{transaksiPembayaran}/bayar', [KasirController::class, 'bayar'])
+    ->name('kasir.bayar');
+
+Route::get('/kasir/transaksi/{transaksiPembayaran}/kuitansi', [KasirController::class, 'kuitansi'])
+    ->name('kasir.transaksi.kuitansi');
+    // Rawat Inap
+    Route::get('/rawat-inap', [RawatInapController::class, 'index'])->name('rawat-inap.index');
+    Route::get('/rawat-inap/permintaan/{pendaftaran}', [RawatInapController::class, 'create'])->name('rawat-inap.create');
+    Route::post('/rawat-inap/permintaan/{pendaftaran}', [RawatInapController::class, 'store'])->name('rawat-inap.store');
+    Route::get('/rawat-inap/{rawatInap}', [RawatInapController::class, 'show'])->name('rawat-inap.show');
+    Route::get('/rawat-inap/{rawatInap}/daftarkan', [RawatInapController::class, 'daftarkan'])->name('rawat-inap.daftarkan');
+    Route::post('/rawat-inap/{rawatInap}/daftarkan', [RawatInapController::class, 'simpanPendaftaran'])->name('rawat-inap.simpan-pendaftaran');
+    Route::post('/rawat-inap/{rawatInap}/catatan', [RawatInapController::class, 'tambahCatatan'])->name('rawat-inap.catatan');
+    Route::post('/rawat-inap/{rawatInap}/boleh-pulang', [RawatInapController::class, 'tandaiBolehPulang'])->name('rawat-inap.boleh-pulang');
+    Route::post('/rawat-inap/{rawatInap}/proses-pulang', [RawatInapController::class, 'prosesPulang'])->name('rawat-inap.proses-pulang');
+
+    // Pembayaran Rawat Inap (kasir)
+    Route::get('/kasir/rawat-inap/{rawatInap}', [KasirRawatInapController::class, 'show'])->name('kasir.ranap.show');
+    Route::post('/kasir/rawat-inap/{rawatInap}/bayar', [KasirRawatInapController::class, 'bayar'])->name('kasir.ranap.bayar');
+
+    // Kamar & Tempat Tidur
+    Route::get('/kamars', [KamarController::class, 'index'])->name('kamars.index');
+    Route::get('/kamars/create', [KamarController::class, 'create'])->name('kamars.create');
+    Route::post('/kamars', [KamarController::class, 'store'])->name('kamars.store');
+    Route::post('/tempat-tidurs/{tempatTidur}/tersedia', [KamarController::class, 'tandaiTersedia'])->name('tempat-tidurs.tersedia');
+
 });
 
 require __DIR__.'/auth.php';

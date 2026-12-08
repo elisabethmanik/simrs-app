@@ -97,6 +97,12 @@ class PasienController extends Controller
     {
         $this->ensureAdmin();
 
+        abort_if(
+            $pasien->user_id !== null,
+            422,
+            'Data pasien yang sudah terhubung dengan akun login tidak dapat dihapus. Nonaktifkan akun melalui prosedur administrasi terlebih dahulu.'
+        );
+
         $pasien->delete();
 
         return redirect()->route('pasiens.index')->with('success', 'Data pasien berhasil dihapus!');

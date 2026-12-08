@@ -130,8 +130,7 @@ class PendaftaranController extends Controller
             ])->withInput();
         }
 
-        $todayCount = Pendaftaran::whereDate('tanggal_daftar', now()->toDateString())->count();
-        $noAntrean = 'A-' . str_pad($todayCount + 1, 3, '0', STR_PAD_LEFT);
+        $noAntrean = Pendaftaran::nomorAntreanBaru($validated['poli'], now()->toDateString());
 
         Pendaftaran::create([
             'pasien_id' => $validated['pasien_id'],

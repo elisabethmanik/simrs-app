@@ -75,7 +75,7 @@
 
                     <div class="flex justify-end gap-2 pt-4">
                         <a href="{{ route('pasiens.index') }}" class="bg-gray-500 text-white px-4 py-2 rounded-md">Batal</a>
-                        <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-md font-semibold">Perbarui Data Pasien</button>
+                        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md font-semibold">Perbarui Data Pasien</button>
                     </div>
                 </form>
             </div>

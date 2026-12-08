@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-wrap justify-between items-center gap-3">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Data Pasien SIMRS</h2>
             <a href="{{ route('pasiens.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-semibold">+ Tambah Pasien Baru</a>
         </div>
@@ -18,7 +18,7 @@
                 <!-- Form Pencarian -->
                 <form method="GET" action="{{ route('pasiens.index') }}" class="mb-4 flex gap-2">
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari Nama / No RM / NIK..." class="border-gray-300 rounded-md shadow-sm w-full md:w-1/3">
-                    <button type="submit" class="bg-gray-800 text-white px-4 py-2 rounded-md">Cari</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md">Cari</button>
                 </form>
 
                 <div class="overflow-x-auto">
@@ -44,7 +44,7 @@
                                     <td class="px-4 py-3 text-sm text-gray-600">{{ $pasien->tanggal_lahir }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-600">{{ $pasien->no_hp }}</td>
                                     <td class="px-4 py-3 text-sm text-center">
-                                        <a href="{{ route('pasiens.edit', $pasien->id) }}" class="text-indigo-600 hover:text-indigo-900 mr-2 font-medium">Edit</a>
+                                        <a href="{{ route('pasiens.edit', $pasien->id) }}" class="text-blue-600 hover:text-blue-900 mr-2 font-medium">Edit</a>
                                         <form action="{{ route('pasiens.destroy', $pasien->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Yakin hapus data pasien ini?')">
                                             @csrf
                                             @method('DELETE')

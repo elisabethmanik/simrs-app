@@ -1,157 +1,150 @@
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+@php
+    $user = auth()->user();
+    $role = $user->role;
+
+    $homeRoute = match ($role) {
+        'dokter' => 'dokter.dashboard',
+        'apoteker', 'farmasi' => 'apotek.index',
+        'pasien' => 'pasien.dashboard',
+        'kepala_rs' => 'kepala-rs.dashboard',
+        'kasir' => 'kasir.index',
+        default => 'dashboard',
+    };
+
+    $roleLabel = match ($role) {
+        'admin' => 'Administrator',
+        'dokter' => 'Tenaga Medis',
+        'apoteker', 'farmasi' => 'Farmasi',
+        'pasien' => 'Pasien',
+        'kasir' => 'Kasir',
+        'kepala_rs' => 'Manajemen',
+        default => 'Pengguna',
+    };
+
+    $menus = match ($role) {
+        'admin' => [
+            ['group' => 'Ringkasan', 'items' => [
+                ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'icon' => 'home'],
+            ]],
+            ['group' => 'Operasional', 'items' => [
+                ['label' => 'Data Pasien', 'route' => 'pasiens.index', 'active' => 'pasiens.*', 'icon' => 'users'],
+                ['label' => 'Pendaftaran', 'route' => 'pendaftarans.create', 'active' => 'pendaftarans.create', 'icon' => 'clipboard'],
+                ['label' => 'Antrean Pasien', 'route' => 'pendaftarans.index', 'active' => 'pendaftarans.index', 'icon' => 'list'],
+                ['label' => 'Rekam Medis', 'route' => 'rekam-medis.index', 'active' => 'rekam-medis.*', 'icon' => 'file'],
+                ['label' => 'Rawat Inap', 'route' => 'rawat-inap.index', 'active' => 'rawat-inap.*', 'icon' => 'users'],
+                ['label' => 'Kamar & Tempat Tidur', 'route' => 'kamars.index', 'active' => 'kamars.*', 'icon' => 'box'],
+            ]],
+            ['group' => 'Layanan & Keuangan', 'items' => [
+                ['label' => 'Farmasi', 'route' => 'apotek.index', 'active' => 'apotek.*', 'icon' => 'plus'],
+                ['label' => 'Obat & Stok', 'route' => 'obats.index', 'active' => 'obats.*', 'icon' => 'box'],
+                ['label' => 'Kasir & Pembayaran', 'route' => 'kasir.index', 'active' => 'kasir.*', 'icon' => 'wallet'],
+                ['label' => 'Jadwal Dokter', 'route' => 'jadwal-dokter.manage', 'active' => 'jadwal-dokter.manage', 'icon' => 'calendar'],
+            ]],
+        ],
+        'dokter' => [
+            ['group' => 'Ruang Praktik', 'items' => [
+                ['label' => 'Dashboard Dokter', 'route' => 'dokter.dashboard', 'active' => 'dokter.dashboard', 'icon' => 'home'],
+                ['label' => 'Antrean Pasien', 'route' => 'pendaftarans.index', 'active' => 'pendaftarans.index', 'icon' => 'list'],
+                ['label' => 'Rekam Medis', 'route' => 'rekam-medis.index', 'active' => 'rekam-medis.*', 'icon' => 'file'],
+                ['label' => 'Rawat Inap', 'route' => 'rawat-inap.index', 'active' => 'rawat-inap.*', 'icon' => 'users'],
+                ['label' => 'Informasi Obat', 'route' => 'obats.index', 'active' => 'obats.*', 'icon' => 'box'],
+            ]],
+        ],
+        'apoteker', 'farmasi' => [
+            ['group' => 'Layanan Farmasi', 'items' => [
+                ['label' => 'Resep Farmasi', 'route' => 'apotek.index', 'active' => 'apotek.*', 'icon' => 'clipboard'],
+                ['label' => 'Obat & Stok', 'route' => 'obats.index', 'active' => 'obats.*', 'icon' => 'box'],
+            ]],
+        ],
+        'pasien' => [
+            ['group' => 'Layanan Pasien', 'items' => [
+                ['label' => 'Dashboard Saya', 'route' => 'pasien.dashboard', 'active' => 'pasien.dashboard', 'icon' => 'home'],
+                ['label' => 'Booking Poli', 'route' => 'pasien.booking', 'active' => 'pasien.booking*', 'icon' => 'calendar'],
+                ['label' => 'Rekam Medis', 'route' => 'pasien.dashboard', 'active' => 'pasien.dashboard', 'icon' => 'file', 'anchor' => 'rekam-medis'],
+                ['label' => 'Jadwal Dokter', 'route' => 'jadwal-dokter.index', 'active' => 'jadwal-dokter.index', 'icon' => 'clock'],
+            ]],
+        ],
+        'kepala_rs' => [
+            ['group' => 'Monitoring', 'items' => [
+                ['label' => 'Ringkasan Rumah Sakit', 'route' => 'kepala-rs.dashboard', 'active' => 'kepala-rs.*', 'icon' => 'chart'],
+                ['label' => 'Monitoring Stok', 'route' => 'obats.index', 'active' => 'obats.*', 'icon' => 'box'],
+            ]],
+        ],
+        'kasir' => [
+            ['group' => 'Keuangan', 'items' => [
+                ['label' => 'Kasir & Pembayaran', 'route' => 'kasir.index', 'active' => 'kasir.*', 'icon' => 'wallet'],
+            ]],
+        ],
+        default => [],
+    };
+@endphp
+
+<div class="simrs-sidebar-backdrop" x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false" x-cloak></div>
+<aside class="simrs-sidebar" :class="{ 'is-open': sidebarOpen }">
+    <div class="simrs-sidebar-brand">
+        <a href="{{ route($homeRoute) }}" class="simrs-brand-link">
+            <x-application-logo variant="sidebar" class="h-12 w-auto max-w-full" />
+        </a>
+        <span class="simrs-brand-caption">Sistem Informasi Manajemen Rumah Sakit</span>
+    </div>
+
+    <div class="simrs-sidebar-user">
+        <div class="simrs-sidebar-user-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+        <div class="simrs-sidebar-user-info">
+            <strong>{{ $user->name }}</strong>
+            <span>{{ $roleLabel }}</span>
+        </div>
+        <span class="simrs-user-indicator"></span>
+    </div>
+
+    <nav class="simrs-side-nav" aria-label="Navigasi utama">
+        @foreach($menus as $group)
+            <div class="simrs-nav-group">
+                <div class="simrs-nav-label">{{ $group['group'] }}</div>
+                @foreach($group['items'] as $item)
+                    <a href="{{ route($item['route']) }}{{ isset($item['anchor']) ? '#' . $item['anchor'] : '' }}"
+                       class="simrs-nav-link {{ request()->routeIs($item['active']) ? 'is-active' : '' }}"
+                       @click="sidebarOpen = false">
+                        <span class="simrs-nav-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                @switch($item['icon'])
+                                    @case('home') <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/> @break
+                                    @case('users') <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6"/> @break
+                                    @case('clipboard') <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1ZM8 10h8M8 14h8M8 18h5"/> @break
+                                    @case('list') <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/> @break
+                                    @case('file') <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/> @break
+                                    @case('plus') <path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/> @break
+                                    @case('box') <path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/> @break
+                                    @case('wallet') <rect x="2.5" y="5" width="19" height="15" rx="2"/><path d="M2.5 9h19M16 14h2"/><path d="M6 5V3h13"/> @break
+                                    @case('calendar') <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M8 17h2"/> @break
+                                    @case('clock') <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/> @break
+                                    @case('chart') <path d="M3 3v18h18M8 16v-5M13 16V7M18 16v-9"/> @break
+                                @endswitch
+                            </svg>
+                        </span>
+                        <span>{{ $item['label'] }}</span>
+                        @if(request()->routeIs($item['active']))<span class="simrs-nav-active-dot"></span>@endif
                     </a>
-                </div>
-
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    @if(auth()->user()->role === 'admin')
-                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                            {{ __('Dashboard') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('pasiens.index')" :active="request()->routeIs('pasiens.*')">
-                            {{ __('Data Pasien') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('pendaftarans.create')" :active="request()->routeIs('pendaftarans.create')">
-                            {{ __('Pendaftaran') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('pendaftarans.index')" :active="request()->routeIs('pendaftarans.index')">
-                            {{ __('Antrean') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if(auth()->user()->role === 'dokter')
-                        <x-nav-link :href="route('dokter.dashboard')" :active="request()->routeIs('dokter.dashboard')">
-                            {{ __('Dashboard Dokter') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('pendaftarans.index')" :active="request()->routeIs('pendaftarans.index')">
-                            {{ __('Antrean Pasien') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if(in_array(auth()->user()->role, ['admin', 'dokter']))
-                        <x-nav-link :href="route('rekam-medis.index')" :active="request()->routeIs('rekam-medis.*')">
-                            {{ __('Rekam Medis') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if(in_array(auth()->user()->role, ['admin', 'dokter', 'apoteker', 'farmasi']))
-                        <x-nav-link :href="route('apotek.index')" :active="request()->routeIs('apotek.*')">
-                            {{ in_array(auth()->user()->role, ['apoteker', 'farmasi']) ? __('Apotek / Resep') : __('Resep / Farmasi') }}
-                        </x-nav-link>
-                    @endif
-                </div>
+                @endforeach
             </div>
+        @endforeach
+    </nav>
 
-            <div class="hidden sm:flex sm:items-center sm:ms-6 gap-2">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div class="flex items-center gap-2">
-                                <span>{{ Auth::user()->name }}</span>
-                                <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-0.5 rounded uppercase">
-                                    {{ Auth::user()->role }}
-                                </span>
-                            </div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
-
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <x-dropdown-link :href="route('logout')"
-                                onclick="event.preventDefault(); this.closest('form').submit();">
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
-
-                <button type="button"
-                        onclick="toggleSimrsTheme()"
-                        class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 transition"
-                        title="Dark mode / Light mode"
-                        aria-label="Ganti mode tampilan">
-                    <span data-theme-icon class="text-lg">☾</span>
-                </button>
-            </div>
-
-            <div class="-me-2 flex items-center gap-2 sm:hidden">
-                <button type="button" onclick="toggleSimrsTheme()"
-                        class="inline-flex items-center justify-center w-10 h-10 rounded-md text-gray-500 hover:bg-gray-100"
-                        aria-label="Ganti mode tampilan">
-                    <span data-theme-icon>☾</span>
-                </button>
-
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
+    <div class="simrs-sidebar-bottom">
+        <div class="simrs-support-card">
+            <span class="simrs-support-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13H3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3v-6H4Zm16 0h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3v-6h2ZM16 20c-.7 1-2 1-4 1"/></svg></span>
+            <div><strong>Butuh bantuan?</strong><span>Hubungi administrator sistem.</span></div>
         </div>
+        <div class="simrs-sidebar-footer">
+            <span class="simrs-threesula-mark">T</span>
+            <div><strong>THREESULA Indonesia</strong><span>Three Minds, One System</span></div>
+        </div>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="simrs-logout-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M21 3v18"/></svg>
+                Keluar dari sistem
+            </button>
+        </form>
     </div>
-
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            @if(auth()->user()->role === 'admin')
-                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('pasiens.index')" :active="request()->routeIs('pasiens.*')">Data Pasien</x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('pendaftarans.create')" :active="request()->routeIs('pendaftarans.create')">Pendaftaran</x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('pendaftarans.index')" :active="request()->routeIs('pendaftarans.index')">Antrean</x-responsive-nav-link>
-            @endif
-
-            @if(auth()->user()->role === 'dokter')
-                <x-responsive-nav-link :href="route('dokter.dashboard')" :active="request()->routeIs('dokter.dashboard')">Dashboard Dokter</x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('pendaftarans.index')" :active="request()->routeIs('pendaftarans.index')">Antrean Pasien</x-responsive-nav-link>
-            @endif
-
-            @if(in_array(auth()->user()->role, ['admin', 'dokter']))
-                <x-responsive-nav-link :href="route('rekam-medis.index')" :active="request()->routeIs('rekam-medis.*')">
-                    Rekam Medis
-                </x-responsive-nav-link>
-            @endif
-
-            @if(in_array(auth()->user()->role, ['admin', 'dokter', 'apoteker', 'farmasi']))
-                <x-responsive-nav-link :href="route('apotek.index')" :active="request()->routeIs('apotek.*')">Resep / Farmasi</x-responsive-nav-link>
-            @endif
-        </div>
-
-        <div class="pt-4 pb-1 border-t border-gray-200">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800 flex items-center justify-between">
-                    <span>{{ Auth::user()->name }}</span>
-                    <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-0.5 rounded uppercase">{{ Auth::user()->role }}</span>
-                </div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-            </div>
-
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">Profile</x-responsive-nav-link>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <x-responsive-nav-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">Log Out</x-responsive-nav-link>
-                </form>
-            </div>
-        </div>
-    </div>
-</nav>
+</aside>

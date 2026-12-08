@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Support\JadwalDokterService;
 
 class SpesialisController extends Controller
 {
@@ -23,7 +24,15 @@ class SpesialisController extends Controller
                     }
                 }
             })
+            ->with(['jadwalDokters' => fn ($query) => $query->where('aktif', true)])
+            ->orderBy('name')
             ->get();
+
+        // Samakan ringkasan jadwal pada halaman spesialis dengan halaman jadwal
+        // dan validasi slot pendaftaran online.
+        $dokters->each(function ($dokter) {
+            $dokter->setAttribute('jadwal_tampil', JadwalDokterService::ringkasan($dokter));
+        });
 
         $namaPoli = 'Poli ' . $namaPoliBersih;
 

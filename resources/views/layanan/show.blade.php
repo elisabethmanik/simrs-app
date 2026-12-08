@@ -24,13 +24,13 @@
     <div style="background-color: #022c22;" class="text-emerald-200 text-xs py-2.5 px-6 border-b border-emerald-900/60 z-20 relative">
         <div class="max-w-7xl mx-auto flex justify-between items-center">
             <div class="flex items-center space-x-6">
-                <span>📍 Jl. Jend. Sudirman No. 10, Jakarta Selatan</span>
-                <span>📞 Hotline: (021) 570-3000</span>
-                <span>✉️ rsicptamedika@ciptamedika.id</span>
+                <span> Jl. Jend. Sudirman No. 10, Jakarta Selatan</span>
+                <span> Hotline: (021) 570-3000</span>
+                <span> rsicptamedika@ciptamedika.id</span>
             </div>
             <div class="flex items-center gap-4">
                 <span>Selamat datang di RS Cipta Medika</span>
-                <span class="bg-emerald-800/80 px-2 py-0.5 rounded text-[10px] font-bold">🇮🇩 ID</span>
+                <span class="bg-emerald-800/80 px-2 py-0.5 rounded text-[10px] font-bold"> ID</span>
             </div>
         </div>
     </div>
@@ -67,31 +67,31 @@
                     <div class="absolute top-full left-1/2 -translate-x-1/2 w-[850px] bg-[#064e3b] border border-emerald-700/60 rounded-2xl shadow-2xl p-6 hidden group-hover:grid grid-cols-3 gap-6 transition-all duration-300 z-50">
                         <div class="col-span-2 grid grid-cols-3 gap-2 text-xs">
                             <a href="{{ route('layanan.show', 'mcu') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>📋</span> <span class="font-semibold">Medical Check Up</span>
+                                 <span class="font-semibold">Medical Check Up</span>
                             </a>
                             <a href="{{ route('layanan.show', 'igd') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>🏥</span> <span class="font-semibold">IGD 24 Jam</span>
+                                 <span class="font-semibold">IGD 24 Jam</span>
                             </a>
                             <a href="{{ route('layanan.show', 'laboratorium') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
                                 <span>🔬</span> <span class="font-semibold">Laboratorium</span>
                             </a>
                             <a href="{{ route('layanan.show', 'apotek') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>💊</span> <span class="font-semibold">Apotek</span>
+                                 <span class="font-semibold">Apotek</span>
                             </a>
                             <a href="{{ route('layanan.show', 'klinik-nyeri') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>🩺</span> <span class="font-semibold">Klinik Nyeri</span>
+                                 <span class="font-semibold">Klinik Nyeri</span>
                             </a>
                             <a href="{{ route('layanan.show', 'terapi-wasir') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>🌿</span> <span class="font-semibold">Terapi Wasir</span>
+                                 <span class="font-semibold">Terapi Wasir</span>
                             </a>
                             <a href="{{ route('layanan.show', 'rawat-inap') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>🛏️</span> <span class="font-semibold">Rawat Inap</span>
+                                 <span class="font-semibold">Rawat Inap</span>
                             </a>
                             <a href="{{ route('layanan.show', 'telemedicine') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>💻</span> <span class="font-semibold">Telemedicine</span>
+                                 <span class="font-semibold">Telemedicine</span>
                             </a>
                             <a href="{{ route('layanan.show', 'radiologi') }}" class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-900/80 transition text-emerald-100 hover:text-white">
-                                <span>🩻</span> <span class="font-semibold">Radiologi</span>
+                                 <span class="font-semibold">Radiologi</span>
                             </a>
                         </div>
 
@@ -151,11 +151,11 @@
                     <!-- BUTTON AKSI -->
                     <div class="flex flex-wrap items-center gap-4 pt-2">
                         <a href="https://wa.me/62811901874" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-3.5 rounded-xl transition shadow-lg flex items-center gap-2 text-sm">
-                            <span>💬</span>
+                            
                             <span>Reservasi lewat WhatsApp</span>
                         </a>
                         <a href="tel:0217980888" class="border border-emerald-700/80 hover:bg-emerald-950 text-emerald-300 font-bold px-6 py-3.5 rounded-xl transition flex items-center gap-2 text-sm">
-                            <span>📞</span>
+                            
                             <span>(021) 570-3000</span>
                         </a>
                     </div>
@@ -211,10 +211,10 @@
                         <p class="text-2xl font-black text-white">0811-901-874</p>
                         <div class="flex items-center gap-3 pt-2">
                             <a href="https://wa.me/62811901874" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
-                                <span>💬</span> Chat WhatsApp
+                                 Chat WhatsApp
                             </a>
                             <a href="tel:0811901874" class="border border-slate-700 text-slate-300 text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-slate-900 transition flex items-center gap-2">
-                                <span>📞</span> Telepon
+                                 Telepon
                             </a>
                         </div>
                     </div>
@@ -224,7 +224,7 @@
                         <p class="text-2xl font-black text-white">(021) 570-3000</p>
                         <div class="pt-2">
                             <a href="tel:0215703000" class="border border-slate-700 text-slate-300 text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-slate-900 transition inline-flex items-center gap-2">
-                                <span>📞</span> Telepon
+                                 Telepon
                             </a>
                         </div>
                     </div>
@@ -270,13 +270,9 @@
             <!-- SOSIAL MEDIA -->
             <div class="space-y-4">
                 <h4 class="font-bold text-emerald-200 tracking-wider uppercase text-xs">Sosial Media Kami</h4>
-                <div class="flex items-center space-x-3">
-                    <a href="#" class="w-8 h-8 bg-emerald-900/80 rounded-lg flex items-center justify-center hover:bg-emerald-600 transition">🌐</a>
-                    <a href="#" class="w-8 h-8 bg-emerald-900/80 rounded-lg flex items-center justify-center hover:bg-emerald-600 transition">📸</a>
-                    <a href="#" class="w-8 h-8 bg-emerald-900/80 rounded-lg flex items-center justify-center hover:bg-emerald-600 transition">🎥</a>
-                </div>
+                <p class="text-emerald-100/80">Informasi kanal digital dapat diperoleh melalui petugas rumah sakit.</p>
                 <button class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-xl transition">
-                    📝 Isi Survey Kepuasan
+                     Isi Survey Kepuasan
                 </button>
             </div>
 
@@ -284,10 +280,10 @@
             <div class="space-y-3">
                 <h4 class="font-bold text-emerald-200 tracking-wider uppercase text-xs">Hubungi Kami</h4>
                 <p class="text-emerald-100 leading-relaxed">
-                    📍 Jl. Jend. Sudirman No. 10, Jakarta Selatan, DKI Jakarta 12740
+                     Jl. Jend. Sudirman No. 10, Jakarta Selatan, DKI Jakarta 12740
                 </p>
-                <p class="text-emerald-100">📞 (021) 570-3000</p>
-                <p class="text-emerald-100">✉️ rsciptamedika@ciptamedika.id</p>
+                <p class="text-emerald-100"> (021) 570-3000</p>
+                <p class="text-emerald-100"> rsciptamedika@ciptamedika.id</p>
             </div>
 
             <!-- LAYANAN 24/7 -->
@@ -312,7 +308,7 @@
 
     <!-- TOMBOL MELAYANG IGD 24 JAM (MERAH DI KANAN BAWAH LIKE GAMBAR) -->
     <a href="tel:0215703000" class="fixed bottom-6 right-6 bg-red-600 hover:bg-red-500 text-white font-black px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-2.5 text-xs z-50 border-2 border-white/20 transition transform hover:scale-105">
-        <span class="animate-pulse">🚨</span>
+        <span class="h-2 w-2 animate-pulse rounded-full bg-white"></span>
         <span>IGD 24 Jam</span>
     </a>
 

@@ -1,90 +1,95 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Dashboard Dokter') }}
-        </h2>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[.16em] text-emerald-700">Ruang praktik</p>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Dashboard Dokter</h1>
+                <p class="mt-1 text-sm text-slate-500">Pantau antrean dan kelola pemeriksaan pasien.</p>
+            </div>
+            <div class="text-xs font-medium text-slate-500">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</div>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-8">
+        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            <section class="simrs-doctor-hero relative overflow-hidden rounded-2xl p-6 text-white shadow-sm sm:p-8">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-50">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
+                        Sistem pelayanan aktif
+                    </span>
+                    <h2 class="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">Selamat bertugas, {{ Auth::user()->name }}</h2>
+                    <p class="mt-2 text-sm text-emerald-50">Poli tugas: <strong class="font-bold uppercase">{{ Auth::user()->poli ?? 'Poli Umum' }}</strong></p>
+                    <a href="{{ route('pendaftarans.index') }}" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-emerald-800 shadow-sm transition hover:bg-emerald-50">
+                        Buka antrean pasien
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    </a>
+                </div>
+                <img src="{{ Auth::user()->foto_dokter_url }}" alt="Foto profil {{ Auth::user()->name }}" class="simrs-doctor-hero-art" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='{{ asset('images/doctor-placeholder.svg') }}'" />
+            </section>
 
-            <!-- Banner Selamat Datang -->
-            <div class="bg-blue-600 rounded-2xl p-6 text-white shadow-lg flex justify-between items-center">
-                <div>
-                    <h1 class="text-2xl font-bold">Selamat Datang, dr. {{ Auth::user()->name }}! 👋</h1>
-                    <p class="text-blue-100 text-sm mt-1">Poli Tugas: <span class="font-semibold uppercase">{{ Auth::user()->poli ?? 'Poli Umum' }}</span></p>
-                </div>
-                <a href="{{ route('pendaftarans.index') }}" class="bg-white text-blue-600 font-bold px-4 py-2.5 rounded-lg shadow hover:bg-blue-50 transition text-sm">
-                    Lihat Antrean →
-                </a>
-            </div>
+            <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <article class="simrs-stat-card border-l-4 border-blue-500 bg-white p-5 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Total antrean hari ini</p>
+                    <p class="mt-2 text-3xl font-extrabold tracking-tight text-gray-800">{{ number_format((int) $totalAntrean, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Seluruh pasien terdaftar pada poli Anda.</p>
+                </article>
+                <article class="simrs-stat-card border-l-4 border-amber-500 bg-white p-5 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Pasien menunggu</p>
+                    <p class="mt-2 text-3xl font-extrabold tracking-tight text-amber-600">{{ number_format((int) $pasienMenunggu, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Menunggu giliran pemeriksaan.</p>
+                </article>
+                <article class="simrs-stat-card border-l-4 border-emerald-500 bg-white p-5 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Selesai diperiksa</p>
+                    <p class="mt-2 text-3xl font-extrabold tracking-tight text-emerald-700">{{ number_format((int) $pasienSelesai, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Pemeriksaan yang telah diselesaikan.</p>
+                </article>
+            </section>
 
-            <!-- Kartu Statistik -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
-                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Antrean Hari Ini</p>
-                    <p class="text-3xl font-bold text-gray-800 mt-2">{{ $totalAntrean }}</p>
+            <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                <div class="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h3 class="font-extrabold text-gray-800">Antrean pasien menunggu hari ini</h3>
+                        <p class="mt-1 text-xs text-gray-500">Daftar pasien yang perlu mendapatkan pemeriksaan.</p>
+                    </div>
+                    <a href="{{ route('pendaftarans.index') }}" class="text-xs font-bold text-emerald-700 hover:text-emerald-900">Lihat seluruh antrean →</a>
                 </div>
-                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-yellow-500">
-                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Pasien Menunggu</p>
-                    <p class="text-3xl font-bold text-yellow-600 mt-2">{{ $pasienMenunggu }}</p>
-                </div>
-                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500">
-                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Selesai Diperiksa</p>
-                    <p class="text-3xl font-bold text-green-600 mt-2">{{ $pasienSelesai }}</p>
-                </div>
-            </div>
-
-            <!-- Tabel Antrean Pasien Hari Ini -->
-            <div class="bg-white rounded-xl shadow-sm p-6">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-bold text-gray-800">Antrean Pasien Menunggu Hari Ini</h3>
-                    <a href="{{ route('pendaftarans.index') }}" class="text-blue-600 text-sm font-semibold hover:underline">Buka Antrean →</a>
-                </div>
-
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm text-gray-600">
-                        <thead class="bg-gray-50 text-gray-700 uppercase text-xs">
-                            <tr>
-                                <th class="p-3">No. Antrean</th>
-                                <th class="p-3">Nama Pasien</th>
-                                <th class="p-3">No. RM</th>
-                                <th class="p-3">Keluhan</th>
-                                <th class="p-3">Status</th>
-                                <th class="p-3 text-center">Aksi</th>
-                            </tr>
-                        </thead>
+                    <table class="min-w-full text-left text-sm">
+                        <thead><tr>
+                            <th class="px-5 py-3">No. Antrean</th>
+                            <th class="px-5 py-3">Nama Pasien</th>
+                            <th class="px-5 py-3">No. RM</th>
+                            <th class="px-5 py-3">Keluhan</th>
+                            <th class="px-5 py-3">Status</th>
+                            <th class="px-5 py-3 text-center">Aksi</th>
+                        </tr></thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse($antreans as $item)
-                                <tr class="hover:bg-gray-50">
-                                    <td class="p-3 font-bold text-blue-600">#{{ sprintf('%03d', $item->no_antrean) }}</td>
-                                    <td class="p-3 font-semibold text-gray-800">{{ $item->pasien->nama ?? '-' }}</td>
-                                    <td class="p-3 text-gray-500">{{ $item->pasien->no_rm ?? '-' }}</td>
-                                    <td class="p-3 text-gray-500">{{ $item->keluhan ?? '-' }}</td>
-                                    <td class="p-3">
-                                        <span class="bg-yellow-100 text-yellow-800 text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase">
-                                            {{ $item->status }}
-                                        </span>
-                                    </td>
-                                    <td class="p-3 text-center">
+                                <tr>
+                                    <td class="whitespace-nowrap px-5 py-4 font-extrabold text-emerald-700">{{ $item->no_antrean }}</td>
+                                    <td class="whitespace-nowrap px-5 py-4 font-semibold text-gray-800">{{ $item->pasien->nama ?? '-' }}</td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-gray-500">{{ $item->pasien->no_rm ?? '-' }}</td>
+                                    <td class="min-w-[180px] px-5 py-4 text-gray-500">{{ $item->keluhan ?? '-' }}</td>
+                                    <td class="whitespace-nowrap px-5 py-4"><span class="rounded-full bg-amber-50 px-3 py-1 text-[10px] font-bold uppercase text-amber-700">{{ str_replace('_', ' ', $item->status) }}</span></td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-center">
                                         <form action="{{ route('rekam-medis.panggil', $item->id) }}" method="POST" class="inline">
                                             @csrf
-                                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition shadow">
-                                                Panggil & Periksa
-                                            </button>
+                                            <button type="submit" class="rounded-lg bg-emerald-700 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-emerald-800">Panggil & Periksa</button>
                                         </form>
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
-                                    <td colspan="6" class="p-4 text-center text-gray-400">Belum ada antrean pasien untuk diperiksa hari ini.</td>
-                                </tr>
+                                <tr><td colspan="6" class="px-5 py-12 text-center">
+                                    <img src="{{ asset('images/empty-records.svg') }}" alt="Belum ada antrean" class="mx-auto mb-3 h-24 w-36 object-contain">
+                                    <p class="text-sm font-semibold text-gray-600">Belum ada antrean pasien</p>
+                                    <p class="mt-1 text-xs text-gray-400">Daftar pasien yang perlu diperiksa akan tampil di sini.</p>
+                                </td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-            </div>
-
+            </section>
         </div>
     </div>
 </x-app-layout>
